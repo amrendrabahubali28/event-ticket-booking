@@ -466,4 +466,110 @@ describe('Events API (Protected)', () => {
       expect(secondDelete.status).toBe(404);
     });
   });
+
+  describe('Unique event code enforcement', () => {
+    it('creates an event with a unique code and returns it', async () => {
+      const res = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          title: 'Unique Code Concert',
+          code: 'EVT-2026-001',
+          venue: 'Grand Arena',
+          date: futureDate(15).toISOString(),
+        });
+
+      expect(res.status).toBe(201);
+      const created = extractEventObject(res.body);
+      expect(created?.code).toBe('EVT-2026-001');
+    });
+
+    it('rejects creating an event with a duplicate code (including case/whitespace variations)', async () => {
+      const first = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          title: 'First Coded Event',
+          code: 'EVT-UNIQUE-1',
+          venue: 'Arena A',
+          date: futureDate(10).toISOString(),
+        });
+      expect(first.status).toBe(201);
+
+      const duplicate = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          title: 'Second Coded Event',
+          code: ' evt-unique-1 ',
+          venue: 'Arena B',
+          date: futureDate(12).toISOString(),
+        });
+
+      expect([400, 409]).toContain(duplicate.status);
+      expect(String(duplicate.body?.message ?? '')).toMatch(/code/i);
+    });
+
+    it('rejects updating an event to a code already used by another event', async () => {
+      const eventA = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          title: 'Event A',
+          code: 'CODE-A',
+          venue: 'Hall A',
+          date: futureDate(10).toISOString(),
+        });
+      expect(eventA.status).toBe(201);
+
+      const eventB = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          title: 'Event B',
+          code: 'CODE-B',
+          venue: 'Hall B',
+          date: futureDate(11).toISOString(),
+        });
+      expect(eventB.status).toBe(201);
+
+      const eventBId = extractEventObject(eventB.body)?.id as string;
+
+      const conflictUpdate = await request(app)
+        .put(`/api/events/${eventBId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          code: 'CODE-A',
+        });
+
+      expect([400, 409]).toContain(conflictUpdate.status);
+      expect(String(conflictUpdate.body?.message ?? '')).toMatch(/code/i);
+    });
+
+    it('allows updating an event while keeping its own existing code', async () => {
+      const eventRes = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          title: 'Self Code Event',
+          code: 'SELF-001',
+          venue: 'Hall C',
+          date: futureDate(10).toISOString(),
+        });
+      expect(eventRes.status).toBe(201);
+
+      const eventId = extractEventObject(eventRes.body)?.id as string;
+
+      const updateRes = await request(app)
+        .put(`/api/events/${eventId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          title: 'Self Code Event Updated',
+          code: 'SELF-001',
+        });
+
+      expect(updateRes.status).toBe(200);
+      expect(extractEventObject(updateRes.body)?.code).toBe('SELF-001');
+    });
+  });
 });
