@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import authRoutes from './modules/auth/auth.routes';
+import eventRoutes from './modules/events/event.routes'
 import { errorHandler } from './middleware/error.middleware';
 
 const app = express();
@@ -9,7 +10,7 @@ app.use(cors());
 app.use(express.json());
 
 app.use('/api/auth', authRoutes);
-// Mount eventRoutes & bookingRoutes here when ready
+app.use('/api/events', eventRoutes);
 
 app.use(errorHandler);
 
