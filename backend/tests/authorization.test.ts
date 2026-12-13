@@ -121,7 +121,7 @@ describe('Authorization & RBAC API', () => {
   describe('Unauthenticated & Invalid JWT handling', () => {
     it('rejects unauthenticated requests to protected endpoints with 401', async () => {
       const endpoints = [
-        request(app).get('/api/bookings'),
+        request(app).get('/api/bookings/me'),
         request(app).get(`/api/bookings/${userABookingId}`),
         request(app).post('/api/bookings').send({ eventId, seatId }),
         request(app).delete(`/api/bookings/${userABookingId}`),
@@ -153,7 +153,7 @@ describe('Authorization & RBAC API', () => {
 
       for (const header of malformedHeaders) {
         const res = await request(app)
-          .get('/api/bookings')
+          .get('/api/bookings/me')
           .set('Authorization', header);
 
         expect(res.status).toBe(401);
@@ -187,7 +187,7 @@ describe('Authorization & RBAC API', () => {
       });
 
       const res = await request(app)
-        .get('/api/bookings')
+        .get('/api/bookings/me')
         .set('Authorization', `Bearer ${expiredToken}`);
 
       expect(res.status).toBe(401);
@@ -280,7 +280,7 @@ describe('Authorization & RBAC API', () => {
   describe('Resource Ownership (Bookings)', () => {
     it('allows a user to list and view their own bookings', async () => {
       const listRes = await request(app)
-        .get('/api/bookings')
+        .get('/api/bookings/me')
         .set('Authorization', `Bearer ${userAToken}`);
 
       expect(listRes.status).toBe(200);

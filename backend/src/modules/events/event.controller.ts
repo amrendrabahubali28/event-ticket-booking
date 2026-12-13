@@ -17,6 +17,12 @@ const createEventSchema = z.object({
   venue: z.string().trim().min(1, 'Venue is required'),
   category: z.string().trim().min(1).optional(),
   date: futureDateSchema,
+  price: z.coerce.number().min(0, 'Price must be >= 0').optional(),
+  totalSeats: z.coerce
+    .number()
+    .int('Total seats must be an integer')
+    .min(0, 'Total seats must be >= 0')
+    .optional(),
 });
 
 const updateEventSchema = z
@@ -27,6 +33,12 @@ const updateEventSchema = z
     venue: z.string().trim().min(1, 'Venue cannot be empty').optional(),
     category: z.string().trim().min(1).optional(),
     date: futureDateSchema.optional(),
+    price: z.coerce.number().min(0, 'Price must be >= 0').optional(),
+    totalSeats: z.coerce
+      .number()
+      .int('Total seats must be an integer')
+      .min(0, 'Total seats must be >= 0')
+      .optional(),
   })
   .refine((data) => Object.keys(data).length > 0, 'At least one field is required');
 

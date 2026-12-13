@@ -8,6 +8,8 @@ export interface CreateEventInput {
   venue: string;
   category?: string | undefined;
   date: Date;
+  price?: number | undefined;
+  totalSeats?: number | undefined;
 }
 
 export interface UpdateEventInput {
@@ -17,6 +19,8 @@ export interface UpdateEventInput {
   venue?: string | undefined;
   category?: string | undefined;
   date?: Date | undefined;
+  price?: number | undefined;
+  totalSeats?: number | undefined;
 }
 
 export interface SearchEventsInput {
@@ -47,6 +51,7 @@ async function ensureUniqueEventCode(code: string, excludeEventId?: string): Pro
 
 export async function createEvent(input: CreateEventInput) {
   const code = input.code !== undefined ? await ensureUniqueEventCode(input.code) : undefined;
+  const totalSeats = input.totalSeats ?? 0;
 
   return prisma.event.create({
     data: {
@@ -56,6 +61,9 @@ export async function createEvent(input: CreateEventInput) {
       venue: input.venue,
       ...(input.category !== undefined ? { category: input.category } : {}),
       date: input.date,
+      ...(input.price !== undefined ? { price: input.price } : {}),
+      totalSeats,
+      availableSeats: totalSeats,
     },
   });
 }
@@ -95,14 +103,14 @@ export async function searchEvents(filters: SearchEventsInput) {
   }
 
   if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
-    where.seats = {
-      some: {
-        price: {
-          ...(filters.minPrice !== undefined ? { gte: filters.minPrice } : {}),
-          ...(filters.maxPrice !== undefined ? { lte: filters.maxPrice } : {}),
-        },
-      },
+    const priceFilter = {
+      ...(filters.minPrice !== undefined ? { gte: filters.minPrice } : {}),
+      ...(filters.maxPrice !== undefined ? { lte: filters.maxPrice } : {}),
     };
+    where.OR = [
+      { seats: { some: { price: priceFilter } } },
+      { AND: [{ seats: { none: {} } }, { price: priceFilter }] },
+    ];
   }
 
   return prisma.event.findMany({
@@ -120,6 +128,16 @@ export async function updateEvent(id: string, input: UpdateEventInput) {
 
   const code =
     input.code !== undefined ? await ensureUniqueEventCode(input.code, id) : undefined;
+  const seatUpdates =
+    input.totalSeats !== undefined
+      ? {
+          totalSeats: input.totalSeats,
+          availableSeats: Math.max(
+            0,
+            existing.availableSeats + (input.totalSeats - existing.totalSeats),
+          ),
+        }
+      : {};
 
   return prisma.event.update({
     where: { id },
@@ -130,6 +148,8 @@ export async function updateEvent(id: string, input: UpdateEventInput) {
       ...(input.venue !== undefined ? { venue: input.venue } : {}),
       ...(input.category !== undefined ? { category: input.category } : {}),
       ...(input.date !== undefined ? { date: input.date } : {}),
+      ...(input.price !== undefined ? { price: input.price } : {}),
+      ...seatUpdates,
     },
   });
 }

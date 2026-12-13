@@ -10,7 +10,7 @@ const router = Router();
 
 router.use(authenticate);
 
-router.get('/', getUserBookingsHandler);
+router.get('/me', getUserBookingsHandler);
 router.get('/:id', getBookingByIdHandler);
 router.post('/:id/cancel', cancelBookingHandler);
 router.delete('/:id', cancelBookingHandler);

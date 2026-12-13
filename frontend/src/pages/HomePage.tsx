@@ -4,13 +4,18 @@ import { SignupForm } from '../components/auth/SignupForm';
 import { Navbar } from '../components/layout/Navbar';
 import { Button } from '../components/ui/Button';
 import type { AuthResponse, AuthUser } from '../services/authService';
+import { clearAuthSession, saveAuthSession } from '../utils/jwt';
 
 type AuthMode = 'login' | 'signup';
+
+export interface HomePageProps {
+  onAuthenticated?: (response: AuthResponse) => void;
+}
 
 /**
  * Simple, centered login/signup home page styled for Eventora.
  */
-export function HomePage() {
+export function HomePage({ onAuthenticated }: HomePageProps) {
   const [authMode, setAuthMode] = useState<AuthMode>('login');
   const [authenticatedUser, setAuthenticatedUser] = useState<AuthUser | null>(null);
 
@@ -18,18 +23,23 @@ export function HomePage() {
   const signupTabRef = useRef<HTMLButtonElement>(null);
 
   const handleAuthSuccess = (response: AuthResponse) => {
-    if (response.user) {
-      setAuthenticatedUser(response.user);
-    } else {
-      setAuthenticatedUser({
-        id: 'session-user',
-        name: 'Eventora Member',
-        email: '',
-      });
+    const token = response.token ?? response.accessToken;
+    const resolvedUser: AuthUser = response.user ?? {
+      id: 'session-user',
+      name: 'Eventora Member',
+      email: '',
+    };
+
+    if (token) {
+      saveAuthSession(token, resolvedUser);
     }
+
+    setAuthenticatedUser(resolvedUser);
+    onAuthenticated?.(response);
   };
 
   const handleLogout = () => {
+    clearAuthSession();
     setAuthenticatedUser(null);
     setAuthMode('login');
   };

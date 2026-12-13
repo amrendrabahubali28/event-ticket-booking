@@ -136,6 +136,7 @@ describe('Events API (Protected)', () => {
         category: 'Cinema',
         date: futureDate(15).toISOString(),
         price: 75,
+        totalSeats: 120,
       };
 
       const res = await request(app)
@@ -149,6 +150,36 @@ describe('Events API (Protected)', () => {
       expect(created?.id).toBeDefined();
       expect(created?.title).toBe(payload.title);
       expect(created?.venue).toBe(payload.venue);
+      expect(created?.category).toBe(payload.category);
+      expect(created?.price).toBe(75);
+      expect(created?.totalSeats).toBe(120);
+      expect(created?.availableSeats).toBe(120);
+    });
+
+    it('rejects negative price or invalid totalSeats with 400', async () => {
+      const badPriceRes = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          title: 'Bad Price Event',
+          venue: 'Hall A',
+          date: futureDate(5).toISOString(),
+          price: -10,
+          totalSeats: 50,
+        });
+      expect(badPriceRes.status).toBe(400);
+
+      const badSeatsRes = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          title: 'Bad Seats Event',
+          venue: 'Hall A',
+          date: futureDate(5).toISOString(),
+          price: 25,
+          totalSeats: -5,
+        });
+      expect(badSeatsRes.status).toBe(400);
     });
 
     it('rejects unauthenticated requests with 401', async () => {
@@ -319,6 +350,29 @@ describe('Events API (Protected)', () => {
       expect(events[0]?.title).toBe('TypeScript Summit');
     });
 
+    it('searches events created with event.price by price range', async () => {
+      await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          title: 'Comedy Club Night',
+          venue: 'Laugh House',
+          category: 'Comedy',
+          date: futureDate(18).toISOString(),
+          price: 65,
+          totalSeats: 40,
+        });
+
+      const res = await request(app)
+        .get('/api/events/search')
+        .query({ minPrice: 60, maxPrice: 70 })
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(200);
+      const events = extractEventsList(res.body);
+      expect(events.some((e) => e.title === 'Comedy Club Night')).toBe(true);
+    });
+
     it('searches events by category when supported', async () => {
       const res = await request(app)
         .get('/api/events/search')
@@ -381,7 +435,10 @@ describe('Events API (Protected)', () => {
         title: 'Rock Music Festival — Deluxe Edition',
         description: 'Updated lineup and stage',
         venue: 'Olympic Arena',
+        category: 'Festival',
         date: futureDate(12).toISOString(),
+        price: 199,
+        totalSeats: 300,
       };
 
       const res = await request(app)
@@ -393,12 +450,18 @@ describe('Events API (Protected)', () => {
       const updated = extractEventObject(res.body);
       expect(updated?.title).toBe(updatedPayload.title);
       expect(updated?.venue).toBe(updatedPayload.venue);
+      expect(updated?.category).toBe(updatedPayload.category);
+      expect(updated?.price).toBe(199);
+      expect(updated?.totalSeats).toBe(300);
+      expect(updated?.availableSeats).toBe(300);
 
       const inDb = await prisma.event.findUnique({
         where: { id: upcomingEventId },
       });
       expect(inDb?.title).toBe(updatedPayload.title);
       expect(inDb?.venue).toBe(updatedPayload.venue);
+      expect(inDb?.price).toBe(199);
+      expect(inDb?.totalSeats).toBe(300);
     });
 
     it('returns 404 when updating a non-existent event', async () => {

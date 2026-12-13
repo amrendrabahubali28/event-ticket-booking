@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { getApiBaseUrl } from '../config/env';
+import { extractApiErrorMessage } from '../utils/apiError';
 
 export interface AuthUser {
   id: string;
@@ -29,30 +30,6 @@ export interface AuthResponse {
 const JSON_HEADERS = {
   'Content-Type': 'application/json',
 };
-
-function extractApiErrorMessage(error: unknown, fallbackMessage: string): string {
-  if (axios.isAxiosError(error)) {
-    const data = error.response?.data as
-      | { message?: unknown; error?: unknown; errors?: Array<{ message?: string }> }
-      | undefined;
-
-    if (typeof data?.message === 'string' && data.message.trim().length > 0) {
-      return data.message;
-    }
-    if (typeof data?.error === 'string' && data.error.trim().length > 0) {
-      return data.error;
-    }
-    if (Array.isArray(data?.errors) && typeof data.errors[0]?.message === 'string') {
-      return data.errors[0].message;
-    }
-  }
-
-  if (error instanceof Error && error.message.trim().length > 0) {
-    return error.message;
-  }
-
-  return fallbackMessage;
-}
 
 async function postAuth<TPayload>(
   path: string,

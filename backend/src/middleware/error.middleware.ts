@@ -15,6 +15,7 @@ export function errorHandler(
   res: Response,
   _next: NextFunction,
 ): void {
+  console.error(err);
   if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
     res.status(400).json({ message: 'Malformed JSON body' });
     return;
