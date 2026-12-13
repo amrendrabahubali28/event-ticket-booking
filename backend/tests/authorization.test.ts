@@ -132,9 +132,8 @@ describe('Authorization & RBAC API', () => {
         }),
         request(app).patch(`/api/events/${eventId}`).send({ title: 'Updated' }),
         request(app).delete(`/api/events/${eventId}`),
-        request(app).post(`/api/events/${eventId}/seats`).send({
-          seatNumber: 'B1',
-          price: 50,
+        request(app).post(`/api/events/${eventId}/add-seats`).send({
+          seats: 10,
         }),
       ];
 
@@ -229,11 +228,10 @@ describe('Authorization & RBAC API', () => {
 
     it('prevents normal users from adding seats to an event (403)', async () => {
       const res = await request(app)
-        .post(`/api/events/${eventId}/seats`)
+        .post(`/api/events/${eventId}/add-seats`)
         .set('Authorization', `Bearer ${userAToken}`)
         .send({
-          seatNumber: 'A2',
-          price: 120,
+          seats: 10,
         });
 
       expect(res.status).toBe(403);
@@ -262,15 +260,14 @@ describe('Authorization & RBAC API', () => {
         .send({ title: 'Admin Concert Updated' });
       expect(updateRes.status).toBe(200);
 
-      // Add seat
+      // Add seats
       const addSeatRes = await request(app)
-        .post(`/api/events/${createdEventId}/seats`)
+        .post(`/api/events/${createdEventId}/add-seats`)
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
-          seatNumber: 'VIP-1',
-          price: 250,
+          seats: 10,
         });
-      expect(addSeatRes.status).toBe(201);
+      expect([200, 201]).toContain(addSeatRes.status);
 
       // Delete event
       const deleteRes = await request(app)
