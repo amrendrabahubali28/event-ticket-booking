@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
-import { createEvent,deleteEvent,getUpcomingEvents,searchEvents,updateEvent} from './event.service';
+import {
+  addSeatsToEvent, createEvent, deleteEvent, getUpcomingEvents, searchEvents, updateEvent} from './event.service';
 import { AppError } from '../../middleware/error.middleware';
 
 const futureDateSchema = z
@@ -130,6 +131,31 @@ export async function deleteEventHandler(
   try {
     await deleteEvent(String(req.params.id));
     res.status(200).json({ message: 'Event deleted' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+const addSeatsSchema = z.object({
+  seats: z
+    .number({ error: 'Seat count must be a positive integer' })
+    .int('Seat count must be an integer')
+    .positive('Seat count must be at least 1'),
+});
+
+export async function addSeatsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const parsed = addSeatsSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new AppError(parsed.error.issues[0]?.message ?? 'Invalid seat count', 400);
+    }
+
+    const event = await addSeatsToEvent(String(req.params.id), parsed.data.seats);
+    res.status(200).json({ event });
   } catch (err) {
     next(err);
   }

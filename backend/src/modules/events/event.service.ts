@@ -117,3 +117,22 @@ export async function deleteEvent(id: string) {
 
   await prisma.event.delete({ where: { id } });
 }
+
+export async function addSeatsToEvent(id: string, seats: number) {
+  const existing = await prisma.event.findUnique({ where: { id } });
+  if (!existing) {
+    throw new AppError('Event not found', 404);
+  }
+
+  if (existing.date.getTime() <= Date.now()) {
+    throw new AppError('Cannot add seats to a past or ended event', 400);
+  }
+
+  return prisma.event.update({
+    where: { id },
+    data: {
+      totalSeats: { increment: seats },
+      availableSeats: { increment: seats },
+    },
+  });
+}

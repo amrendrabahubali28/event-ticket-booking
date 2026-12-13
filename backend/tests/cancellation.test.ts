@@ -225,9 +225,17 @@ describe('Cancellation API — POST /api/bookings/:id/cancel', () => {
   });
 
   it('rolls back booking status and seat restoration if cancellation fails midway', async () => {
+    const originalTx = prisma.$transaction.bind(prisma);
     const spy = vi
-      .spyOn(prisma.event, 'update')
-      .mockRejectedValueOnce(new Error('Simulated DB failure during seat restoration'));
+      .spyOn(prisma, '$transaction')
+      .mockImplementationOnce(async (fn: never) =>
+        originalTx(async (tx: typeof prisma) => {
+          vi.spyOn(tx.event, 'update').mockRejectedValueOnce(
+            new Error('Simulated DB failure during seat restoration'),
+          );
+          return (fn as (client: typeof prisma) => Promise<unknown>)(tx);
+        }),
+      );
 
     const res = await request(app)
       .post(`/api/bookings/${confirmedBookingId}/cancel`)

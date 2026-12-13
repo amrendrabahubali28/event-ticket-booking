@@ -340,9 +340,17 @@ describe('Booking API — POST /api/events/:id/book', () => {
     });
 
     it('rolls back seat decrement if booking creation fails inside transaction', async () => {
+      const originalTx = prisma.$transaction.bind(prisma);
       const spy = vi
-        .spyOn(prisma.booking, 'create')
-        .mockRejectedValueOnce(new Error('Simulated DB failure during booking creation'));
+        .spyOn(prisma, '$transaction')
+        .mockImplementationOnce(async (fn: never) =>
+          originalTx(async (tx: typeof prisma) => {
+            vi.spyOn(tx.booking, 'create').mockRejectedValueOnce(
+              new Error('Simulated DB failure during booking creation'),
+            );
+            return (fn as (client: typeof prisma) => Promise<unknown>)(tx);
+          }),
+        );
 
       const res = await request(app)
         .post(`/api/events/${upcomingEventId}/book`)
