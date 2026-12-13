@@ -174,14 +174,14 @@ Protected endpoints require an `Authorization: Bearer <token>` header.
 
 ## Screenshots
 
-Add your screenshots under `screenshots/` before submission. Recommended captures are the login page, sign-up page, attendee event browser/booking dialog, attendee bookings tab, and administrator event-management view.
+Following are the screenshots of various pages/workflows in the application.
 
-```md
 ![Login screen](screenshots/login.png)
 ![Sign-up screen](screenshots/signup.png)
-![Event browser and booking dialog](screenshots/events-and-booking.png)
+![Event browser](screenshots/event.png)
+![My Bookings page](screenshots/booking.png)
 ![Admin event management](screenshots/admin-events.png)
-```
+![Add new event modal box](screenshots/add-event.png)
 
 ## My AI Usage
 
