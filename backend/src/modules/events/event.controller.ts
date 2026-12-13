@@ -11,6 +11,7 @@ const futureDateSchema = z
   .refine((date) => date.getTime() > Date.now(), 'Event date must be in the future');
 
 const createEventSchema = z.object({
+  code: z.string().trim().min(1, 'Event code cannot be empty').optional(),
   title: z.string().trim().min(1, 'Title is required'),
   description: z.string().trim().optional(),
   venue: z.string().trim().min(1, 'Venue is required'),
@@ -20,6 +21,7 @@ const createEventSchema = z.object({
 
 const updateEventSchema = z
   .object({
+    code: z.string().trim().min(1, 'Event code cannot be empty').optional(),
     title: z.string().trim().min(1, 'Title cannot be empty').optional(),
     description: z.string().trim().optional(),
     venue: z.string().trim().min(1, 'Venue cannot be empty').optional(),

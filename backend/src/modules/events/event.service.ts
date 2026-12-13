@@ -2,6 +2,7 @@ import prisma from '../../config/database';
 import { AppError } from '../../middleware/error.middleware';
 
 export interface CreateEventInput {
+  code?: string | undefined;
   title: string;
   description?: string | undefined;
   venue: string;
@@ -10,6 +11,7 @@ export interface CreateEventInput {
 }
 
 export interface UpdateEventInput {
+  code?: string | undefined;
   title?: string | undefined;
   description?: string | undefined;
   venue?: string | undefined;
@@ -27,9 +29,28 @@ export interface SearchEventsInput {
   maxPrice?: number | undefined;
 }
 
+async function ensureUniqueEventCode(code: string, excludeEventId?: string): Promise<string> {
+  const normalizedCode = code.trim();
+  const conflict = await prisma.event.findFirst({
+    where: {
+      code: { equals: normalizedCode, mode: 'insensitive' },
+      ...(excludeEventId ? { id: { not: excludeEventId } } : {}),
+    },
+  });
+
+  if (conflict) {
+    throw new AppError('Event code already exists', 409);
+  }
+
+  return normalizedCode;
+}
+
 export async function createEvent(input: CreateEventInput) {
+  const code = input.code !== undefined ? await ensureUniqueEventCode(input.code) : undefined;
+
   return prisma.event.create({
     data: {
+      ...(code !== undefined ? { code } : {}),
       title: input.title,
       description: input.description ?? null,
       venue: input.venue,
@@ -97,9 +118,13 @@ export async function updateEvent(id: string, input: UpdateEventInput) {
     throw new AppError('Event not found', 404);
   }
 
+  const code =
+    input.code !== undefined ? await ensureUniqueEventCode(input.code, id) : undefined;
+
   return prisma.event.update({
     where: { id },
     data: {
+      ...(code !== undefined ? { code } : {}),
       ...(input.title !== undefined ? { title: input.title } : {}),
       ...(input.description !== undefined ? { description: input.description } : {}),
       ...(input.venue !== undefined ? { venue: input.venue } : {}),
